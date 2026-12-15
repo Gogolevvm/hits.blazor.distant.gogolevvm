@@ -1,0 +1,129 @@
+﻿@page "/lessons/{Id:int}"
+@rendermode InteractiveServer
+@inject IDataService data
+@inject NavigationManager navigator
+@attribute [Authorize]
+@inject AuthenticationStateProvider AuthProvider
+
+<PageTitle>Урок</PageTitle>
+
+@if (lesson == null)
+{
+    <p>Загрузка...</p>
+}
+else
+{
+    <h1>@lesson.Title</h1>
+    <p class="text-muted">@lesson.Content</p>
+
+    <a class="btn btn-secondary mb-3" href="/courses/@lesson.CourseId">← Назад к урокам курса</a>
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <h4>Сдать задание</h4>
+        </div>
+        <div class="card-body">
+            <EditForm Model="newTask" OnValidSubmit="SubmitTask">
+                <DataAnnotationsValidator />
+
+                <div class="mb-2">
+                    <label class="form-label">Ваше имя:</label>
+                    <InputText @bind-Value="newTask.StudentName" class="form-control" readonly/>
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label">Ответ на задание:</label>
+                    <InputTextArea @bind-Value="newTask.Answer" class="form-control" rows="3" />
+                </div>
+
+                <button type="submit" class="btn btn-primary">Отправить</button>
+            </EditForm>
+        </div>
+    </div>
+
+    <h3>Сданные работы</h3>
+
+    @if (tasks == null || !tasks.Any())
+    {
+        <p>Пока никто не сдал задание.</p>
+    }
+    else
+    {
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>Студент</th>
+                    <th>Ответ</th>
+                    <th>Оценка</th>
+                    <th>Действие</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in tasks)
+                {
+                    <tr>
+                        <td>@t.StudentName</td>
+                        <td>@t.Answer</td>
+                        <td>
+                            @if (t.Grade.HasValue)
+                            {
+                                <span class="badge bg-success">@t.Grade</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">Не оценено</span>
+                            }
+                        </td>
+                        <td>
+                            <input type="number" min="1" max="5" value="@t.Grade"
+                                   @onchange="e => SetGrade(t, e)" class="form-control" style="width: 80px; display:inline-block;" />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Lesson? lesson;
+    private IEnumerable<StudentTask>? tasks;
+    private StudentTask newTask = new StudentTask();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var authState = await AuthProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        lesson = await data.GetLessonAsync(Id);
+        newTask.LessonId = Id;
+        newTask.StudentName = user.Identity?.Name ?? "Студент";
+
+        await LoadTasks();
+    }
+
+    private async Task LoadTasks()
+    {
+        tasks = await data.GetTasksByLessonAsync(Id);
+    }
+
+    private async Task SubmitTask()
+    {
+        newTask.LessonId = Id;
+        await data.SaveStudentTaskAsync(newTask);
+        newTask = new StudentTask { LessonId = Id };
+        await LoadTasks();
+    }
+
+    private async Task SetGrade(StudentTask task, ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out int grade))
+        {
+            await data.GradeTaskAsync(task.Id, grade);
+            await LoadTasks();
+        }
+    }
+}

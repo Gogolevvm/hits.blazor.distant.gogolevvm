@@ -1,6 +1,8 @@
 using DistantServerApp.Components;
 using DistantServerApp.Components.Account;
 using DistantServerApp.Data;
+using DistantServerApp.Data.Interfaces;
+using DistantServerApp.Data.Services;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -34,13 +36,14 @@ namespace DistantServerApp
                 options.UseSqlServer(connectionString));
             builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-            builder.Services.AddIdentityCore<ApplicationUser>(options => options.SignIn.RequireConfirmedAccount = true)
+            builder.Services.AddIdentityCore<ApplicationUser>(options => options.SignIn.RequireConfirmedAccount = false)
                 .AddEntityFrameworkStores<ApplicationDbContext>()
                 .AddSignInManager()
                 .AddDefaultTokenProviders();
 
             builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
 
+            builder.Services.AddScoped<IDataService, MSSQLDataService>();
             var app = builder.Build();
 
             // Configure the HTTP request pipeline.

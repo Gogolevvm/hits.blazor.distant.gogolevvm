@@ -1,0 +1,76 @@
+﻿@page "/courses/{Id:int}"
+@rendermode InteractiveServer
+@inject IDataService data
+@inject NavigationManager navigator
+@attribute [Authorize]
+
+
+<PageTitle>Уроки курса</PageTitle>
+
+@if (course == null)
+{
+    <p>Загрузка...</p>
+}
+else
+{
+    <h1>@course.Title</h1>
+    <p class="text-muted">@course.Description</p>
+
+    <button class="btn btn-success mb-3" @onclick="AddLesson">Добавить урок</button>
+
+    <a class="btn btn-secondary mb-3 ms-2" href="/">Назад к курсам</a>
+
+    @if (lessons == null)
+    {
+        <p>Загрузка уроков...</p>
+    }
+    else if (!lessons.Any())
+    {
+        <p>У этого курса пока нет уроков.</p>
+    }
+    else
+    {
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>Id</th>
+                    <th>Название урока</th>
+                    <th>Содержание</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var lesson in lessons)
+                {
+                    <tr>
+                        <td><a href="/lessons/@lesson.Id">@lesson.Title</a></td>
+                        <td>@lesson.Title</td>
+                        <td>@lesson.Content</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+}
+
+
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Course? course;
+    private IEnumerable<Lesson>? lessons;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        course = await data.GetCourseAsync(Id);
+        lessons = await data.GetLessonsByCourseAsync(Id);
+    }
+
+    void AddLesson()
+    {
+        navigator.NavigateTo($"/courses/{Id}/add-lesson");
+    }
+
+}

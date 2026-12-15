@@ -1,0 +1,42 @@
+﻿@page "/courses/{CourseId:int}/add-lesson"
+@rendermode InteractiveServer
+@inject IDataService DataService
+@inject NavigationManager Navigation
+
+<h3>Добавить урок</h3>
+
+<EditForm Model="newLesson" OnValidSubmit="SaveLesson">
+    <DataAnnotationsValidator />
+
+    <div class="mb-3">
+        <label class="form-label">Название урока:</label>
+        <InputText @bind-Value="newLesson.Title" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Содержание (текст лекции):</label>
+        <InputTextArea @bind-Value="newLesson.Content" class="form-control" rows="5" />
+    </div>
+
+    <button type="submit" class="btn btn-primary">Сохранить</button>
+    <a class="btn btn-secondary ms-2" href="/courses/@CourseId">Отмена</a>
+</EditForm>
+
+@code {
+    [Parameter]
+    public int CourseId { get; set; }
+
+    private Lesson newLesson = new Lesson();
+
+    protected override void OnInitialized()
+    {
+        newLesson.CourseId = CourseId;
+    }
+
+    private async Task SaveLesson()
+    {
+        newLesson.CourseId = CourseId;
+        await DataService.SaveLessonAsync(newLesson);
+        Navigation.NavigateTo($"/courses/{CourseId}");
+    }
+}

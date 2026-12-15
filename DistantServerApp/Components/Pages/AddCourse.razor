@@ -1,0 +1,32 @@
+﻿@page "/add-course"
+@rendermode InteractiveServer
+@inject IDataService DataService
+@inject NavigationManager Navigation
+
+<h3>Добавить новый курс</h3>
+
+<EditForm Model="newCourse" OnValidSubmit="SaveCourse">
+    <DataAnnotationsValidator />
+
+    <div class="mb-3">
+        <label class="form-label">Название курса:</label>
+        <InputText @bind-Value="newCourse.Title" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Описание:</label>
+        <InputText @bind-Value="newCourse.Description" class="form-control" />
+    </div>
+
+    <button type="submit" class="btn btn-primary">Сохранить</button>
+</EditForm>
+
+@code {
+    private Course newCourse = new Course();
+
+    private async Task SaveCourse()
+    {
+        await DataService.SaveCourseAsync(newCourse);
+        Navigation.NavigateTo("/");
+    }
+}
