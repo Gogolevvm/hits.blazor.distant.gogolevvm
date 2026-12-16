@@ -42,6 +42,11 @@ namespace DistantServerApp.Data.Services
             throw new NotImplementedException();
         }
 
+        public Task<IEnumerable<Question>> GetQuestionsByLessonAsync(int lessonId)
+        {
+            throw new NotImplementedException();
+        }
+
         public Task<IEnumerable<StudentTask>> GetTasksByLessonAsync(int lessonId)
         {
             throw new NotImplementedException();
@@ -58,6 +63,11 @@ namespace DistantServerApp.Data.Services
         }
 
         public Task SaveLessonAsync(Lesson lesson)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task SaveQuestionAsync(Question question)
         {
             throw new NotImplementedException();
         }

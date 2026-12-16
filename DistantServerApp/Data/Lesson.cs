@@ -8,5 +8,7 @@ namespace DistantServerApp.Data
         public string? Content { get; set; } 
         public int CourseId { get; set; }
         public Course? Course { get; set; }
+
+        public string? VideoUrl { get; set; }
     }
 }

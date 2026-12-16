@@ -2,8 +2,7 @@
 @rendermode InteractiveServer
 @inject IDataService data
 @inject NavigationManager navigator
-@attribute [Authorize]
-
+@inject AuthenticationStateProvider AuthProvider
 
 <PageTitle>Уроки курса</PageTitle>
 
@@ -17,8 +16,7 @@ else
     <p class="text-muted">@course.Description</p>
 
     <button class="btn btn-success mb-3" @onclick="AddLesson">Добавить урок</button>
-
-    <a class="btn btn-secondary mb-3 ms-2" href="/">Назад к курсам</a>
+    <a class="btn btn-secondary mb-3 ms-2" href="/">← Назад к курсам</a>
 
     @if (lessons == null)
     {
@@ -33,27 +31,42 @@ else
         <table class="table table-bordered">
             <thead>
                 <tr>
-                    <th>Id</th>
                     <th>Название урока</th>
-                    <th>Содержание</th>
+                    <th>Оценка</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach (var lesson in lessons)
                 {
+                    var task = lessonTasks.ContainsKey(lesson.Id) ? lessonTasks[lesson.Id] : null;
                     <tr>
-                        <td><a href="/lessons/@lesson.Id">@lesson.Title</a></td>
-                        <td>@lesson.Title</td>
-                        <td>@lesson.Content</td>
+                        <td>
+                            <a href="/lecture/@lesson.Id">@lesson.Title</a>
+                        </td>
+                        <td>
+                            @if (task == null)
+                            {
+                                <span class="text-muted">Не сдано</span>
+                            }
+                            else if (task.Grade.HasValue)
+                            {
+                                var percent = task.Grade.Value;
+                                var passed = percent >= 70;
+                                <span class="badge @(passed ? "bg-success" : "bg-danger")">
+                                    @percent% — @(passed ? "Пройдено" : "Не пройдено")
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning text-dark">На проверке</span>
+                            }
+                        </td>
                     </tr>
                 }
             </tbody>
         </table>
     }
-
 }
-
-
 
 @code {
     [Parameter]
@@ -61,16 +74,30 @@ else
 
     private Course? course;
     private IEnumerable<Lesson>? lessons;
+    private Dictionary<int, StudentTask?> lessonTasks = new();
 
     protected override async Task OnParametersSetAsync()
     {
+        var authState = await AuthProvider.GetAuthenticationStateAsync();
+        var studentName = authState.User.Identity?.Name ?? "";
+
         course = await data.GetCourseAsync(Id);
         lessons = await data.GetLessonsByCourseAsync(Id);
+
+        lessonTasks.Clear();
+
+        if (lessons != null)
+        {
+            foreach (var lesson in lessons)
+            {
+                var tasks = await data.GetTasksByLessonAsync(lesson.Id);
+                lessonTasks[lesson.Id] = tasks.LastOrDefault(t => t.StudentName == studentName);
+            }
+        }
     }
 
     void AddLesson()
     {
         navigator.NavigateTo($"/courses/{Id}/add-lesson");
     }
-
 }

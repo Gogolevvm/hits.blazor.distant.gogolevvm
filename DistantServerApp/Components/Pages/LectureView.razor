@@ -1,0 +1,52 @@
+﻿@page "/lecture/{Id:int}"
+@rendermode InteractiveServer
+@inject IDataService data
+@inject NavigationManager navigator
+
+<PageTitle>Лекция</PageTitle>
+
+@if (lesson == null)
+{
+    <p>Загрузка...</p>
+}
+else
+{
+    <h1>@lesson.Title</h1>
+    <p class="text-muted">@lesson.Content</p>
+
+    @if (!string.IsNullOrEmpty(lesson.VideoUrl))
+    {
+        <div class="mb-4">
+            <video controls width="100%" style="max-width: 800px;">
+                <source src="/videos/@lesson.VideoUrl" type="video/mp4" />
+                Ваш браузер не поддерживает видео.
+            </video>
+        </div>
+    }
+    else
+    {
+        <p class="text-warning">Видео для этого урока не загружено.</p>
+    }
+
+    <div class="mb-3">
+        <button class="btn btn-success" @onclick="GoToTest"> Пройти тест</button>
+        <a class="btn btn-secondary ms-2" href="/courses/@lesson.CourseId">← Назад к урокам курса</a>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Lesson? lesson;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        lesson = await data.GetLessonAsync(Id);
+    }
+
+    void GoToTest()
+    {
+        navigator.NavigateTo($"/test/{Id}");
+    }
+}

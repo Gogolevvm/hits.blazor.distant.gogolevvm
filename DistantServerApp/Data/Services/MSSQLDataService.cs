@@ -77,5 +77,18 @@ namespace DistantServerApp.Data.Services
             task.Grade = grade;
             await context.SaveChangesAsync();
         }
+
+        public async Task<IEnumerable<Question>> GetQuestionsByLessonAsync(int lessonId)
+        {
+            return await context.Questions
+                .Where(q => q.LessonId == lessonId)
+                .ToListAsync();
+        }
+
+        public async Task SaveQuestionAsync(Question question)
+        {
+            await context.Questions.AddAsync(question);
+            await context.SaveChangesAsync();
+        }
     }
 }

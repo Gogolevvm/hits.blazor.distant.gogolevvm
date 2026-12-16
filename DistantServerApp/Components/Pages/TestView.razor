@@ -1,0 +1,128 @@
+﻿@page "/test/{Id:int}"
+@rendermode InteractiveServer
+@inject IDataService data
+@inject NavigationManager navigator
+@inject AuthenticationStateProvider AuthProvider
+
+<PageTitle>Тест</PageTitle>
+
+@if (questions == null)
+{
+    <p>Загрузка...</p>
+}
+else if (!questions.Any())
+{
+    <p>Для этого урока пока нет вопросов.</p>
+    <a class="btn btn-secondary" href="/lecture/@Id">← Назад к лекции</a>
+}
+else if (!finished)
+{
+    <h1>Тест: @lessonTitle</h1>
+
+    <div class="mb-3">
+        <strong>Вопрос @(currentIndex + 1) из @questions.Count</strong>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <h4>@CurrentQuestion.Text</h4>
+
+            <div class="form-check">
+                <input type="radio" name="opt" class="form-check-input" id="a"
+                       checked="@(selected == "A")" @onchange="@(e => selected = "A")" />
+                <label class="form-check-label" for="a">A. @CurrentQuestion.OptionA</label>
+            </div>
+            <div class="form-check">
+                <input type="radio" name="opt" class="form-check-input" id="b"
+                       checked="@(selected == "B")" @onchange="@(e => selected = "B")" />
+                <label class="form-check-label" for="b">B. @CurrentQuestion.OptionB</label>
+            </div>
+            <div class="form-check">
+                <input type="radio" name="opt" class="form-check-input" id="c"
+                       checked="@(selected == "C")" @onchange="@(e => selected = "C")" />
+                <label class="form-check-label" for="c">C. @CurrentQuestion.OptionC</label>
+            </div>
+            <div class="form-check">
+                <input type="radio" name="opt" class="form-check-input" id="d"
+                       checked="@(selected == "D")" @onchange="@(e => selected = "D")" />
+                <label class="form-check-label" for="d">D. @CurrentQuestion.OptionD</label>
+            </div>
+        </div>
+    </div>
+
+    <button class="btn btn-primary" @onclick="NextQuestion" disabled="@(string.IsNullOrEmpty(selected))">
+        @(currentIndex == questions.Count - 1 ? "Завершить тест" : "Далее →")
+    </button>
+}
+else
+{
+    <h1>Ваш результат</h1>
+    <h2>@correctCount / @questions.Count</h2>
+    <p>Правильных ответов: <strong>@correctCount</strong> из <strong>@questions.Count</strong></p>
+
+    <a class="btn btn-secondary" href="/lecture/@Id">← К лекции</a>
+    <a class="btn btn-primary ms-2" href="/courses/@lessonCourseId">К урокам курса</a>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private List<Question>? questions;
+    private int currentIndex = 0;
+    private string selected = "";
+    private List<string> userAnswers = new();
+    private bool finished = false;
+    private int correctCount = 0;
+    private string lessonTitle = "";
+    private int lessonCourseId;
+
+    private Question CurrentQuestion => questions![currentIndex];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var lesson = await data.GetLessonAsync(Id);
+        lessonTitle = lesson.Title;
+        lessonCourseId = lesson.CourseId;
+
+        var list = await data.GetQuestionsByLessonAsync(Id);
+        questions = list.ToList();
+        userAnswers = new List<string>();
+        currentIndex = 0;
+        selected = "";
+        finished = false;
+        correctCount = 0;
+    }
+
+    private async Task NextQuestion()
+    {
+        userAnswers.Add(selected);
+
+        if (currentIndex < questions!.Count - 1)
+        {
+            currentIndex++;
+            selected = "";
+        }
+        else
+        {
+            for (int i = 0; i < questions.Count; i++)
+                if (userAnswers[i] == questions[i].CorrectAnswer)
+                    correctCount++;
+
+            finished = true;
+
+            var authState = await AuthProvider.GetAuthenticationStateAsync();
+            var studentName = authState.User.Identity?.Name ?? "Студент";
+
+            var percent = (int)Math.Round((double)correctCount / questions.Count * 100);
+
+            await data.SaveStudentTaskAsync(new StudentTask
+            {
+                LessonId = Id,
+                StudentName = studentName,
+                Answer = $"{correctCount}/{questions.Count}",
+                Grade = percent
+            });
+        }
+    }
+}

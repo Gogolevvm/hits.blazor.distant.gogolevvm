@@ -17,6 +17,8 @@
         Task SaveStudentTaskAsync(StudentTask task);
         Task<IEnumerable<StudentTask>> GetTasksByLessonAsync(int lessonId);
         Task GradeTaskAsync(int taskId, int grade);
+        Task<IEnumerable<Question>> GetQuestionsByLessonAsync(int lessonId);
 
+        Task SaveQuestionAsync(Question question);
     }
 }
